@@ -6,6 +6,7 @@ Shader "MyShaders/MyShader"
     {
         _FirstColour("FirstColour", Color) = (1, 1, 1, 1)
         _SecondColour("SecondColour", Color) = (0, 0, 0, 1)
+        _AlphaDesired("Alpha", Range(0, 1)) = 1.0
         _MyTexture("MyTexture", 2D) = "white" {}
     }
 
@@ -16,14 +17,15 @@ Shader "MyShaders/MyShader"
         // The tags for this subshader
         Tags
         {
-            "RenderType" = "Opaque" // This material is not transparent
+            "RenderType" = "Transparent"
+            "RenderQueue" = "AlphaTest"
             "LightMode" = "ForwardBase"
         }
 
         // Standard settings for an opaque shader to render correctly
+        Cull Back
+        AlphaTest Greater [_AlphaDesired] // NEW
         LOD 200
-        ZWrite On
-        ZTest LEqual
 
         // This keyword tells unity that this section until "ENDCG" is actual code and not configuration
         CGINCLUDE
@@ -53,6 +55,7 @@ Shader "MyShaders/MyShader"
         sampler2D _MyTexture;
         float4 _FirstColour;
         float4 _SecondColour;
+        float _AlphaDesired;
 
         ENDCG
 
@@ -94,7 +97,14 @@ Shader "MyShaders/MyShader"
                 output.xyz = lerp(_FirstColour.xyz, _SecondColour.xyz, (_SinTime.w / 2.0f + 0.5f));
                 output.xyz *= tex2D(_MyTexture, input.texcoord.xy).xyz;
 
+                // Apply lighting
                 output.xyz *= diffuse + shl;
+
+                // Use texture as alpha
+                output.w = tex2D(_MyTexture, input.texcoord).x; // NEW
+
+                // Clip
+                clip(output.w - _AlphaDesired); // NEW
 
                 // Return output
                 return output;
