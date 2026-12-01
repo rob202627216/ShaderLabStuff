@@ -16,6 +16,7 @@ Shader "MyShaders/MyShader"
         Tags
         {
             "RenderType" = "Opaque" // This material is not transparent
+            "LightMode" = "ForwardBase"
         }
 
         // Standard settings for an opaque shader to render correctly
@@ -32,16 +33,19 @@ Shader "MyShaders/MyShader"
 
         // Include the standard Unity shader functions
         #include "UnityCG.cginc"
+        #include "Lighting.cginc"
 
         // These are our structs that store the vertex data
         struct v2f
         {
             float4 position : SV_POSITION;
+            float3 normal : NORMAL;
             float2 texcoord : TEXCOORD0;
         };
         struct appdata
         {
             float4 vertex : POSITION;
+            float3 normal : NORMAL;
             float2 texcoord : TEXCOORD0;
         };
 
@@ -65,6 +69,7 @@ Shader "MyShaders/MyShader"
 
                 // Pass in values
                 output.position = UnityObjectToClipPos(v.vertex);
+                output.normal = normalize(v.normal);
                 output.texcoord = v.texcoord;
 
                 // Return output
@@ -75,10 +80,18 @@ Shader "MyShaders/MyShader"
             // The fragment function is run once for each pixel on the screen that our mesh is being rendered to
             float4 frag (v2f input) : SV_Target
             {
+                float3 worldNormal = mul((float3x3)UNITY_MATRIX_IT_MV, input.normal);
+                float3 shl = ShadeSH9(float4(normalize(worldNormal),1));
+
+                // Calculate diffuse
+                float3 diffuse = saturate(_LightColor0.xyz * (dot(_WorldSpaceLightPos0.xyz, input.normal))) * (1 - _WorldSpaceLightPos0.w);
+
                 // Declare output
                 float4 output = _Colour;
 
                 output.xyz *= tex2D(_MyTexture, input.texcoord.xy).xyz;
+
+                output.xyz *= diffuse + shl;
 
                 // Return output
                 return output;
