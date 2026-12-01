@@ -5,6 +5,7 @@ Shader "MyShaders/MyShader"
     Properties
     {
         _Colour("Colour", Color) = (1, 1, 1, 1)
+        _MyTexture("MyTexture", 2D) = "white" {}
     }
 
     // The one and only subshader of this shader
@@ -36,12 +37,15 @@ Shader "MyShaders/MyShader"
         struct v2f
         {
             float4 position : SV_POSITION;
+            float2 texcoord : TEXCOORD0;
         };
         struct appdata
         {
             float4 vertex : POSITION;
+            float2 texcoord : TEXCOORD0;
         };
 
+        sampler2D _MyTexture;
         float4 _Colour;
 
         ENDCG
@@ -61,6 +65,7 @@ Shader "MyShaders/MyShader"
 
                 // Pass in values
                 output.position = UnityObjectToClipPos(v.vertex);
+                output.texcoord = v.texcoord;
 
                 // Return output
                 return output;
@@ -72,6 +77,8 @@ Shader "MyShaders/MyShader"
             {
                 // Declare output
                 float4 output = _Colour;
+
+                output.xyz *= tex2D(_MyTexture, input.texcoord.xy).xyz;
 
                 // Return output
                 return output;
