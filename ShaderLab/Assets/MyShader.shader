@@ -4,7 +4,8 @@ Shader "MyShaders/MyShader"
     // These are the parameters that will show up in the material properties
     Properties
     {
-        _Colour("Colour", Color) = (1, 1, 1, 1)
+        _FirstColour("FirstColour", Color) = (1, 1, 1, 1)
+        _SecondColour("SecondColour", Color) = (0, 0, 0, 1)
         _MyTexture("MyTexture", 2D) = "white" {}
     }
 
@@ -50,7 +51,8 @@ Shader "MyShaders/MyShader"
         };
 
         sampler2D _MyTexture;
-        float4 _Colour;
+        float4 _FirstColour;
+        float4 _SecondColour;
 
         ENDCG
 
@@ -87,8 +89,9 @@ Shader "MyShaders/MyShader"
                 float3 diffuse = saturate(_LightColor0.xyz * (dot(_WorldSpaceLightPos0.xyz, input.normal))) * (1 - _WorldSpaceLightPos0.w);
 
                 // Declare output
-                float4 output = _Colour;
+                float4 output = _FirstColour;
 
+                output.xyz = lerp(_FirstColour.xyz, _SecondColour.xyz, (_SinTime.w / 2.0f + 0.5f));
                 output.xyz *= tex2D(_MyTexture, input.texcoord.xy).xyz;
 
                 output.xyz *= diffuse + shl;
